@@ -25,7 +25,7 @@ velocidade = 15
 relogio = pygame.time.Clock()
 tamanho_soldado = 20
 posicao_inicial = [largura / 2, altura / 2]
-posicao_atual = posicao_inicial
+posicao_atual = list(posicao_inicial)  # copia, para nao alterar posicao_inicial
 velocidade_player = [0, 0]
 
 
@@ -46,6 +46,24 @@ def desenhar_soldado_inimigo(posicao_inimigo, tamanho_soldado):
     )
 
 
+def desenhar_player(posicao_inicial, tamanho_soldado):
+    pygame.draw.circle(
+        tela,
+        BLUE,
+        [posicao_inicial[0], posicao_inicial[1]],
+        tamanho_soldado,
+    )
+
+
+def houve_colisao(pos_a, pos_b, raio_a, raio_b):
+    # distancia entre os centros dos dois circulos
+    dx = pos_a[0] - pos_b[0]
+    dy = pos_a[1] - pos_b[1]
+    distancia = (dx**2 + dy**2) ** 0.5
+    # encostou se a distancia for menor que a soma dos raios
+    return distancia < raio_a + raio_b
+
+
 def rodar_jogo():
     fim_jogo = False
 
@@ -57,7 +75,40 @@ def rodar_jogo():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 fim_jogo = True
+
+            """ ----------------- Movimentacao do player --------------"""
+            # Apertou uma tecla: liga a velocidade naquela direcao
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_LEFT:
+                    velocidade_player[0] = -5
+                if event.key == pygame.K_RIGHT:
+                    velocidade_player[0] = 5
+                if event.key == pygame.K_UP:
+                    velocidade_player[1] = -5
+                if event.key == pygame.K_DOWN:
+                    velocidade_player[1] = 5
+
+            # Soltou a tecla: para o movimento naquele eixo
+            if event.type == pygame.KEYUP:
+                if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                    velocidade_player[0] = 0
+                if event.key in (pygame.K_UP, pygame.K_DOWN):
+                    velocidade_player[1] = 0
+
+        # Passo 3: posicao += velocidade (move o player)
+        posicao_atual[0] += velocidade_player[0]
+        posicao_atual[1] += velocidade_player[1]
+        """ ----------------- Fim da movimentacao do player --------------"""
+
+        # Player encostou no inimigo -> fim de jogo
+        if houve_colisao(
+            posicao_atual, posicao_inimigo, tamanho_soldado, tamanho_soldado
+        ):
+            fim_jogo = True
+
+        desenhar_player(posicao_atual, tamanho_soldado)
         desenhar_soldado_inimigo(posicao_inimigo, tamanho_soldado)
+
         pygame.display.update()
         relogio.tick(velocidade)
 
