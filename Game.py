@@ -1,4 +1,5 @@
 # Configurações iniciais
+import math
 import random
 
 import pygame
@@ -17,6 +18,7 @@ GRAY = (128, 128, 128)
 RED = (255, 0, 0)
 GREEN = (0, 255, 0)
 BLUE = (0, 0, 255)
+BROWN = (139, 69, 19)
 
 # parametros
 tamanho_circulo = 10
@@ -25,7 +27,7 @@ velocidade = 15
 relogio = pygame.time.Clock()
 tamanho_soldado = 20
 posicao_inicial = [largura / 2, altura / 2]
-posicao_atual = list(posicao_inicial)  # copia, para nao alterar posicao_inicial
+posicao_atual = list(posicao_inicial)
 velocidade_player = [0, 0]
 
 
@@ -55,6 +57,41 @@ def desenhar_player(posicao_inicial, tamanho_soldado):
     )
 
 
+def desenhar_arma(posicao, arma, tamanho_soldado, alvo):
+    # vetor do soldado ate o alvo (o mouse)
+    dx = alvo[0] - posicao[0]
+    dy = alvo[1] - posicao[1]
+    distancia = math.hypot(dx, dy)
+    # mouse em cima do soldado: nao da pra definir direcao
+    if distancia == 0:
+        return
+
+    # vetor unitario apontando para o mouse (frente do soldado)
+    ux, uy = dx / distancia, dy / distancia
+    # vetor perpendicular, para dar largura a arma
+    px, py = -uy, ux
+
+    # ponto na borda do soldado, na direcao do mouse
+    frente = [posicao[0] + ux * tamanho_soldado, posicao[1] + uy * tamanho_soldado]
+
+    if arma == "espada":
+        # lamina: linha da borda do soldado apontando para o mouse
+        ponta = [
+            frente[0] + ux * tamanho_soldado,
+            frente[1] + uy * tamanho_soldado,
+        ]
+        pygame.draw.line(tela, GRAY, frente, ponta, 3)
+    else:  # arco
+        # triangulo marrom: base perpendicular e ponta apontando para o mouse
+        canto1 = [frente[0] + px * tamanho_soldado, frente[1] + py * tamanho_soldado]
+        canto2 = [frente[0] - px * tamanho_soldado, frente[1] - py * tamanho_soldado]
+        ponta = [
+            frente[0] + ux * tamanho_soldado,
+            frente[1] + uy * tamanho_soldado,
+        ]
+        pygame.draw.polygon(tela, BROWN, [canto1, canto2, ponta], 3)
+
+
 def houve_colisao(pos_a, pos_b, raio_a, raio_b):
     # distancia entre os centros dos dois circulos
     dx = pos_a[0] - pos_b[0]
@@ -66,6 +103,7 @@ def houve_colisao(pos_a, pos_b, raio_a, raio_b):
 
 def rodar_jogo():
     fim_jogo = False
+    arma = "espada"  # arma inicial do soldado; tecla Z alterna para "arco"
 
     posicao_inimigo = gerar_soldado()
     while not fim_jogo:
@@ -87,6 +125,9 @@ def rodar_jogo():
                     velocidade_player[1] = -5
                 if event.key == pygame.K_DOWN:
                     velocidade_player[1] = 5
+                # Z troca de arma: espada <-> arco
+                if event.key == pygame.K_z:
+                    arma = "arco" if arma == "espada" else "espada"
 
             # Soltou a tecla: para o movimento naquele eixo
             if event.type == pygame.KEYUP:
@@ -106,7 +147,10 @@ def rodar_jogo():
         ):
             fim_jogo = True
 
+        posicao_mouse = pygame.mouse.get_pos()  # (x, y) atual do cursor
+
         desenhar_player(posicao_atual, tamanho_soldado)
+        desenhar_arma(posicao_atual, arma, tamanho_soldado, posicao_mouse)
         desenhar_soldado_inimigo(posicao_inimigo, tamanho_soldado)
 
         pygame.display.update()
